@@ -539,7 +539,7 @@
       <div class="article-date">${esc(niceDate(a.published_at))}</div>
       <div class="modal-title">${esc(a.title)}</div>
       <div class="modal-body">${paragraphs(a.body)}</div>
-      ${a.source_url ? `<p class="modal-source">${a.source_name ? `First published by ${esc(a.source_name)}. ` : ''}<a href="${esc(a.source_url)}" target="_blank" rel="noopener">Read the original ↗</a></p>` : ''}`;
+      ${a.source_url || a.source_name ? `<p class="modal-source">${a.source_name ? `First published by ${esc(a.source_name)}. ` : ''}${a.source_url ? `<a href="${esc(a.source_url)}" target="_blank" rel="noopener">Read the original ↗</a>` : ''}</p>` : ''}`;
     openOverlay('article-overlay');
   }
 
