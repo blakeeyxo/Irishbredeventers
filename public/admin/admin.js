@@ -1285,7 +1285,7 @@
           ${ped ? `<p class="meta">${esc(ped)}</p>` : ''}
           ${x.about ? `<p style="white-space:pre-wrap;margin:6px 0;">${esc(x.about)}</p>` : ''}
           ${stud.length ? `<p class="meta">${stud.map(esc).join(' · ')}</p>` : ''}
-          <p class="meta">Photo by ${esc(x.photographer)} · permission ticked ${esc(niceDate(x.permission_at))}: “${esc(x.permission_text)}”</p>
+          <p class="meta">Photo by ${esc(x.photographer)} · permission ticked ${esc(new Date(x.permission_at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}: “${esc(x.permission_text)}”</p>
           <p class="meta">Contact (never shown): ${esc(x.contact_name)} · <a href="mailto:${esc(x.contact_email)}">${esc(x.contact_email)}</a>${x.contact_phone ? ` · ${esc(x.contact_phone)}` : ''}</p>
           ${otherLine(x)}
         </div>

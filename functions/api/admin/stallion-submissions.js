@@ -46,7 +46,8 @@ export const onRequestGet = ({ env, request }) => withShared(env, async db => {
     const candidates = await matchSires(env.DB, r.name);
     const chosen = r.sire_id ? await env.DB.prepare(`SELECT ${SIRE_COLS} FROM sires WHERE id = ?`).bind(r.sire_id).first() : null;
     const one = candidates.length === 1 ? await env.DB.prepare(`SELECT ${SIRE_COLS} FROM sires WHERE id = ?`).bind(candidates[0].id).first() : null;
-    out.push({ ...r, candidates, sire: chosen || one, plan: (chosen || one) ? pedigreePlan(chosen || one, r) : null });
+    // record: the matched sire record (kept apart from r.sire, the sire's sire as sent in).
+    out.push({ ...r, candidates, record: chosen || one, plan: (chosen || one) ? pedigreePlan(chosen || one, r) : null });
   }
   const counts = {};
   for (const s of ['pending', 'approved', 'rejected']) {
