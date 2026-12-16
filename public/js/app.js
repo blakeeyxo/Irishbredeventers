@@ -380,7 +380,8 @@
       if (seq !== searchSeq) return;
       const shown = d.rows.length < d.total ? ` (showing the first ${d.rows.length})` : '';
       countEl.textContent = `${d.total} match${d.total === 1 ? '' : 'es'} for "${q}"${shown}`;
-      out.innerHTML = d.rows.length ? flatTable(d.rows) : '<div class="empty-state">No matches. Try part of a name, or a different field.</div>';
+      const facts = d.facts ? `<div class="search-facts">${d.sire_photo ? `<span class="search-facts-photo">${picture(imgUrl(d.sire_photo), 'alt="" loading="lazy"')}</span>` : ''}<p class="stallion-facts">${esc(d.facts)}</p></div>` : '';
+      out.innerHTML = facts + (d.rows.length ? flatTable(d.rows) : '<div class="empty-state">No matches. Try part of a name, or a different field.</div>');
     } catch (e) {
       if (seq === searchSeq) out.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`;
     }
@@ -877,6 +878,63 @@
   wantForm.addEventListener('submit', e => submitForm(e, '/api/wanted', f => Object.fromEntries(f),
     'Sent. We\'ll check it and email you when it\'s on the site.'));
 
+  /* "Send us your stallion": one photo, made smaller in the browser like the For Sale photos, with an optional crop. */
+  const stallionForm = $('stallion-send-form');
+  let sentPhoto = null;
+  const aboutBox = stallionForm.elements.about;
+  const countAbout = () => { $('stallion-about-count').textContent = `${aboutBox.value.length} of 300 characters`; };
+  aboutBox.addEventListener('input', countAbout);
+  function drawStallionThumb() {
+    $('stallion-thumb').innerHTML = sentPhoto ? `<figure><img src="${sentPhoto.url}" alt=""><figcaption>Your photo</figcaption>
+      <button type="button" class="btn-quiet" data-crop aria-label="Crop the photo">${sentPhoto.phone ? 'Cropped ✓' : 'Crop'}</button>
+      <button type="button" class="btn-quiet" data-remove aria-label="Remove the photo">Remove</button></figure>` : '';
+    $('stallion-photo').required = !sentPhoto;
+  }
+  $('stallion-thumb').addEventListener('click', async e => {
+    if (!sentPhoto) return;
+    if (e.target.closest('[data-remove]')) { URL.revokeObjectURL(sentPhoto.url); sentPhoto = null; drawStallionThumb(); return; }
+    if (!e.target.closest('[data-crop]')) return;
+    const p = sentPhoto;
+    const r = await framePhoto(p.original || p.file, { laptop: '4/3', phone: '4/3', title: 'Crop your photo' });
+    if (!r) return;
+    URL.revokeObjectURL(p.url);
+    Object.assign(p, { original: p.original || p.file, file: r.laptop, phone: r.phone, url: URL.createObjectURL(r.laptop) });
+    drawStallionThumb();
+  });
+  $('stallion-photo').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (sentPhoto) URL.revokeObjectURL(sentPhoto.url);
+    const small = await shrinkPhoto(f);
+    sentPhoto = { file: small, url: URL.createObjectURL(small) };
+    drawStallionThumb();
+  });
+  stallionForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const done = stallionForm.querySelector('.form-done'), btn = stallionForm.querySelector('button[type=submit]');
+    if (!sentPhoto) { done.textContent = 'Add a photo of him.'; return; }
+    const form = new FormData(stallionForm);
+    form.set('photo', sentPhoto.file);
+    if (sentPhoto.phone) form.set('photo_phone', sentPhoto.phone); else form.delete('photo_phone');
+    const check = await waitForTurnstile(stallionForm);
+    if (check.error) { done.textContent = check.error; return; }
+    form.set('turnstile', check.token);
+    btn.disabled = true;
+    done.textContent = 'Sending…';
+    try {
+      await api('/api/stallions/send', { method: 'POST', form });
+      stallionForm.reset(); countAbout();
+      URL.revokeObjectURL(sentPhoto.url); sentPhoto = null; drawStallionThumb();
+      done.textContent = "Thanks, he's been sent. We'll check everything and email you when he's live.";
+    } catch (err) {
+      done.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      resetTurnstile(stallionForm);
+    }
+  });
+
   /* "I want to sell": photos are made smaller in the browser before sending (long side 1600px), so uploads are quick. */
   const sellForm = $('sell-form');
   let sellPhotos = [];
@@ -953,8 +1011,11 @@
   const fmt = n => Number(n || 0).toLocaleString('en-IE');
   const stallionPhoto = s => s.image_key ? picture(imgUrl(s.image_key), `alt="${esc(s.name)}" loading="lazy"`) : `<span class="card-fallback" aria-hidden="true">${esc(SHORT)}</span>`;
   async function renderStallions(slot) {
+    const sending = slot === 'send';
     $('stallions-list').hidden = !!slot;
-    $('stallion-detail').hidden = !slot;
+    $('stallion-detail').hidden = !slot || sending;
+    $('stallion-send').hidden = !sending;
+    if (sending) return mountTurnstile(stallionForm);
     if (slot) return renderStallion(Number(slot));
     if (state.loaded.stallions) return;
     state.loaded.stallions = true;
@@ -967,6 +1028,7 @@
           <span class="stallion-photo">${stallionPhoto(s)}</span>
           <span class="stallion-body">
             <b class="stallion-name">${esc(s.name)}</b>
+            ${s.facts ? `<span class="stallion-facts">${esc(s.facts)}</span>` : ''}
             ${s.blurb ? `<span class="stallion-blurb">${esc(s.blurb)}</span>` : ''}
             <dl class="stallion-specs">
               <div><dt>Mentions</dt><dd>${fmt(s.totals.mentions)}</dd></div>
@@ -976,8 +1038,8 @@
             <span class="btn sm">See the progeny</span>
           </span>
         </a>` : `
-        <a class="stallion-card open" href="/about#advertise" data-link>
-          <span class="stallion-open"><b>Stallion listing ${s.slot}</b>This space is available. List your stallion here</span>
+        <a class="stallion-card open" href="/stallions/send" data-link>
+          <span class="stallion-open"><b>Stallion listing ${s.slot}</b>This space is available. Send us your stallion</span>
         </a>`).join('');
       // The sires mentioned most: every appearance of their progeny in the results over the same 12 months.
       const top = d.top || [], max = Math.max(0, ...top.map(t => t.mentions));
@@ -1035,8 +1097,9 @@
         <div>
           <p class="eyebrow">Stallion</p>
           <h2 class="page-title">${esc(s.name)}</h2>
+          ${d.facts ? `<p class="stallion-facts">${esc(d.facts)}</p>` : pedigreeLine(d.pedigree)}
           ${s.blurb ? `<p class="page-intro">${esc(s.blurb)}</p>` : ''}
-          ${pedigreeLine(d.pedigree)}
+          ${s.stud_name || s.stud_fee ? `<p class="stallion-stud">${[s.stud_name ? `Standing at ${esc(s.stud_name)}` : '', s.stud_fee ? `Stud fee: ${esc(s.stud_fee)}` : ''].filter(Boolean).join('. ')}.</p>` : ''}
           ${s.link ? `<p><a class="text-link" href="${esc(s.link)}" target="_blank" rel="noopener">Visit the stud's website ↗</a></p>` : ''}
         </div>
       </div>

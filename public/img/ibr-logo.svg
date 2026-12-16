@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" role="img" aria-label="Irish Bred Results">
+  <!-- Irish Bred Results (IBR): a shamrock of three heart leaves, B, I and R, in a circle. White, for green panels. -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="46"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" transform="scale(1.2)">
+    <path id="leaf" d="M0 -1 C -7 -7 -17 -12 -17 -23 C -17 -32 -7 -35 0 -27 C 7 -35 17 -32 17 -23 C 17 -12 7 -7 0 -1 Z"/>
+    <use href="#leaf" transform="rotate(-120)"/>
+    <use href="#leaf" transform="rotate(120)"/>
+    <path d="M0 0 C 1 9 3 18 -1 30"/>
+  </g>
+  <g transform="scale(1.2)" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-size="15" text-anchor="middle">
+    <text x="0" y="-15">B</text>
+    <text x="-17" y="16">I</text>
+    <text x="17" y="16">R</text>
+  </g>
+</svg>
