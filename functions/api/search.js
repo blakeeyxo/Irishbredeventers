@@ -43,7 +43,7 @@ export async function onRequestGet({ env, request }) {
 async function sireFacts(env, q) {
   const words = normaliseName(String(q).replace(/\s*[([][^)\]]*[)\]]/g, ' ')).split(' ').filter(Boolean).slice(0, 8);
   if (!words.length) return null;
-  const { results } = await env.DB.prepare(`SELECT id, name, breed_code, birth_year, ped_sire, ped_dam, ped_dam_sire, ped_breeder, photo_key FROM sires
+  const { results } = await env.DB.prepare(`SELECT id, name, breed_code, birth_year, death_year, ped_sire, ped_dam, ped_dam_sire, ped_breeder, photo_key FROM sires
     WHERE ${words.map(() => "(' ' || name_normalised || ' ') LIKE ?").join(' AND ')} LIMIT 2`).bind(...words.map(w => `% ${w}%`)).all();
   if (results.length !== 1) return null;
   const sire = results[0];

@@ -10,7 +10,7 @@ import { matchSires } from '../../../lib/stallions.js';
 import { sendEmails, stallionLiveEmail } from '../../../lib/mail.js';
 import { listForSite, getSubmission, siteDecision, decide, pedigreePlan, readStallionForm } from '../../../lib/stallion-submissions.js';
 
-const SIRE_COLS = 'id, name, breed_code, birth_year, ped_sire, ped_dam, ped_dam_sire, ped_breeder, photo_key, photo_by, photo_permission_at, photo_submission_id';
+const SIRE_COLS = 'id, name, breed_code, birth_year, ped_sire, ped_dam, ped_dam_sire, ped_breeder, death_year, at_stud, stud_where, photo_key, photo_by, photo_permission_at, photo_submission_id';
 const extOf = key => (String(key).match(/\.([a-z]+)$/i) || [, 'jpg'])[1];
 
 /** Copies a photo (and its phone crop, when there is one) to a new key in the site's own MEDIA bucket. */
@@ -98,14 +98,16 @@ export const onRequestPost = ({ env, request, data }) => withShared(env, async d
     if (mine.status === 'approved') return bad('Already approved on this site.');
     // "Edit then approve": the corrected details are saved on the shared submission first (the other site sees them).
     if (b.edits && typeof b.edits === 'object') {
-      const { values, errors } = readStallionForm({ ...sub, ...b.edits, foaled_year: b.edits.foaled_year ?? sub.foaled_year ?? '', permission: 'on' });
+      const { values, errors } = readStallionForm({ ...sub, ...b.edits, foaled_year: b.edits.foaled_year ?? sub.foaled_year ?? '',
+        death_year: b.edits.death_year ?? sub.death_year ?? '', at_stud: b.edits.at_stud ?? sub.at_stud ?? '', stud_where: b.edits.stud_where ?? sub.stud_where ?? '', permission: 'on' });
       const bad1 = errors.filter(e => !/photographer|your name|email/i.test(e));
       if (bad1.length) return bad(bad1.join(' '));
       await db.prepare(`UPDATE stallion_submission SET name = ?, studbook = ?, foaled_year = ?, sire = ?, dam = ?, dam_sire = ?, breeder = ?, about = ?,
-          stud_name = ?, website = ?, stud_fee = ? WHERE id = ?`).bind(values.name, values.studbook, values.foaled_year, values.sire, values.dam,
-        values.dam_sire, values.breeder, values.about, values.stud_name, values.website, values.stud_fee, id).run();
+          stud_name = ?, website = ?, stud_fee = ?, at_stud = ?, stud_where = ?, death_year = ? WHERE id = ?`).bind(values.name, values.studbook, values.foaled_year, values.sire, values.dam,
+        values.dam_sire, values.breeder, values.about, values.stud_name, values.website, values.stud_fee, values.at_stud, values.stud_where, values.death_year, id).run();
       Object.assign(sub, { name: values.name, studbook: values.studbook, foaled_year: values.foaled_year, sire: values.sire, dam: values.dam,
-        dam_sire: values.dam_sire, breeder: values.breeder, about: values.about, stud_name: values.stud_name, website: values.website, stud_fee: values.stud_fee });
+        dam_sire: values.dam_sire, breeder: values.breeder, about: values.about, stud_name: values.stud_name, website: values.website, stud_fee: values.stud_fee,
+        at_stud: values.at_stud, stud_where: values.stud_where, death_year: values.death_year });
     }
     // Which of this site's sire records it is for: the owner's choice, never a guess.
     let sireId = Number(b.sire_id);

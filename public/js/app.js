@@ -884,6 +884,18 @@
   const aboutBox = stallionForm.elements.about;
   const countAbout = () => { $('stallion-about-count').textContent = `${aboutBox.value.length} of 300 characters`; };
   aboutBox.addEventListener('input', countAbout);
+  // "Is he standing at stud?": where he stands, or where the frozen semen is (needed for those two answers); the year
+  // he died is optional when he isn't standing.
+  const showDied = () => {
+    const v = (stallionForm.querySelector('input[name=at_stud]:checked') || {}).value;
+    const where = v === 'standing' || v === 'frozen';
+    $('stallion-where').hidden = !where;
+    stallionForm.elements.stud_where.required = where;
+    $('stallion-where-label').textContent = v === 'frozen' ? 'Where is the frozen semen available?' : 'Where is he standing?';
+    $('stallion-died').hidden = !v || v === 'standing';
+  };
+  stallionForm.querySelectorAll('input[name=at_stud]').forEach(r => r.addEventListener('change', showDied));
+  stallionForm.addEventListener('reset', () => setTimeout(showDied));
   function drawStallionThumb() {
     $('stallion-thumb').innerHTML = sentPhoto ? `<figure><img src="${sentPhoto.url}" alt=""><figcaption>Your photo</figcaption>
       <button type="button" class="btn-quiet" data-crop aria-label="Crop the photo">${sentPhoto.phone ? 'Cropped ✓' : 'Crop'}</button>
