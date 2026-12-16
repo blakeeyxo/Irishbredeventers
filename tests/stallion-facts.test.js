@@ -32,3 +32,16 @@ test('no wins: the wins part is left out; singular wording for 1', () => {
   assert.ok(stallionFacts(SLIGO, { mentions: 5, horses: 3, wins: 0 }, 'IBER').endsWith('3 of his progeny made 5 appearances in the IBER results.'));
   assert.ok(stallionFacts(SLIGO, { mentions: 1, horses: 1, wins: 1 }, 'IBER').endsWith('1 of his progeny made 1 appearance in the IBER results, including 1 win.'));
 });
+
+test('owner area "Needs checking": photo without permission, copied or cut-off description, inexact sire spelling', async () => {
+  const { needsChecking } = await import('../lib/stallions.js');
+  const exact = new Set(['sligo candy boy', 'cruising']);
+  const ok = { name: 'Sligo Candy Boy', sire_names: 'Sligo Candy Boy (ISH)', blurb: 'A kind stallion.', image_key: 'ads/x.jpg', photo_permission_at: '2026-12-01T10:00:00Z' };
+  assert.deepEqual(needsChecking(ok, exact), []);
+  assert.deepEqual(needsChecking({ ...ok, photo_permission_at: null }, exact), ['The photo has no recorded permission.']);
+  assert.deepEqual(needsChecking({ ...ok, image_key: null, photo_permission_at: null }, exact), [], 'no photo, nothing to check');
+  assert.deepEqual(needsChecking({ ...ok, blurb: 'Produced in total 412 foals. We currently have Photos of…' }, exact), ['The description looks copied from a horse database.']);
+  assert.deepEqual(needsChecking({ ...ok, blurb: 'x'.repeat(400) }, exact), ['The description was cut off at 400 characters.']);
+  assert.deepEqual(needsChecking({ ...ok, sire_names: 'Sligo Candy Boy, Sligo Candyboy' }, exact), ['Not spelled exactly as a sire in the results: sligo candyboy.']);
+  assert.deepEqual(needsChecking({ slot: 4 }, exact), [], 'an empty space');
+});

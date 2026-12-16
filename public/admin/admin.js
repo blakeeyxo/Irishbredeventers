@@ -1155,11 +1155,14 @@
     renderFeature(d);
     $('st-list').innerHTML = d.listings.map(s => `<form class="form st-card" data-slot="${s.slot}">
       <h4>Stallions – Listing ${s.slot}${s.name ? '' : ' <small>(available)</small>'}</h4>
+      ${s.checks && s.checks.length ? `<p class="st-check"><b>Needs checking:</b> ${s.checks.map(esc).join(' ')}</p>` : ''}
       ${s.image_key ? `<img class="adm-thumb" src="/media/${esc(s.image_key)}" alt=""> <button class="btn sm alt" type="button" data-reframe="/media/${esc(s.image_key)}" data-submit>Re-frame this photo</button>` : ''}
       <label>Stallion name<input type="text" name="name" maxlength="80" value="${esc(s.name || '')}" required></label>
       <label>Sire name in the results <small>(commas between spellings; blank = the stallion name; breed codes, capitals and small typos don't matter)</small><input type="text" name="sire_names" maxlength="300" list="sire-names" value="${esc(s.sire_names || '')}"></label>
       <label>Short blurb (optional)<textarea name="blurb" maxlength="400" style="min-height:70px;">${esc(s.blurb || '')}</textarea></label>
       <label>Stud website (optional)<input type="text" name="link" placeholder="https://" inputmode="url" value="${esc(s.link || '')}"></label>
+      <div class="form-row"><label>Stud name (optional)<input type="text" name="stud_name" maxlength="120" value="${esc(s.stud_name || '')}"></label>
+        <label>Stud fee (optional)<input type="text" name="stud_fee" maxlength="60" value="${esc(s.stud_fee || '')}"></label></div>
       <label>Photo${s.image_key ? ' (leave empty to keep the current one)' : ''} <small>JPG, PNG, WebP or GIF</small><input type="file" name="image" data-frame="4/3" data-frame-phone="4/3" accept="image/jpeg,image/png,image/webp,image/gif"></label>
       ${s.name ? `<p class="meta">${s.matched.length ? `Matches in the results: <b>${esc(s.matched.join(', '))}</b>. ${esc(d.window.label)}: <b>${s.totals.mentions}</b> mentions by ${s.totals.horses} horses, ${s.totals.wins} wins.` : '<b>No results found yet for this sire spelling.</b>'} <a href="/stallions/${s.slot}" target="_blank" rel="noopener">See the page ↗</a> · <a href="#" data-st-breeding="${esc(s.sire_names || s.name)}">Edit this stallion and his progeny →</a></p>` : ''}
       <div class="adm-actions"><button class="btn sm" type="submit">Save listing ${s.slot}</button>${s.name ? `<button class="btn sm alt" type="button" data-st-clear>Clear</button>` : ''}</div>
