@@ -884,11 +884,15 @@
   const aboutBox = stallionForm.elements.about;
   const countAbout = () => { $('stallion-about-count').textContent = `${aboutBox.value.length} of 300 characters`; };
   aboutBox.addEventListener('input', countAbout);
-  // "Is he still alive?": the year he died is asked for (and needed) when he isn't.
+  // "Is he standing at stud?": where he stands, or where the frozen semen is (needed for those two answers); the year
+  // he died is optional when he isn't standing.
   const showDied = () => {
     const v = (stallionForm.querySelector('input[name=at_stud]:checked') || {}).value;
-    $('stallion-died').hidden = !v || v === 'alive';
-    stallionForm.elements.death_year.required = !!v && v !== 'alive';
+    const where = v === 'standing' || v === 'frozen';
+    $('stallion-where').hidden = !where;
+    stallionForm.elements.stud_where.required = where;
+    $('stallion-where-label').textContent = v === 'frozen' ? 'Where is the frozen semen available?' : 'Where is he standing?';
+    $('stallion-died').hidden = !v || v === 'standing';
   };
   stallionForm.querySelectorAll('input[name=at_stud]').forEach(r => r.addEventListener('change', showDied));
   stallionForm.addEventListener('reset', () => setTimeout(showDied));

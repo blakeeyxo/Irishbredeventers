@@ -47,7 +47,7 @@ const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 export const FIELDS = {
   name: 'Sligo Candy Boy', studbook: 'ISH', foaled_year: '2009', sire: 'Balou du Rouet', dam: 'Sligo Lady', dam_sire: 'Cruising', breeder: 'Seamus Gorevan',
   photographer: 'Jane Lens', about: 'A kind, sound stallion.', stud_name: 'Sligo Stud', website: 'sligostud.ie', stud_fee: '€1,500 LFG',
-  contact_name: 'Pat Owner', contact_email: 'Pat@Example.ie', contact_phone: '087 1234567', permission: 'on', wants_featured: 'on', at_stud: 'alive'
+  contact_name: 'Pat Owner', contact_email: 'Pat@Example.ie', contact_phone: '087 1234567', permission: 'on', wants_featured: 'on', at_stud: 'standing', stud_where: 'Sligo Stud, Co. Sligo'
 };
 export function sendForm(fields = FIELDS, { photo = true } = {}) {
   const f = new FormData();
@@ -211,23 +211,29 @@ test('reject on one site leaves the other waiting; removing a photo deletes it a
   } finally { t.restore(); }
 });
 
-test('"Is he still alive?" must be answered; a year he died is needed unless he is; approving puts the end date on his record', async () => {
-  assert.match(readStallionForm({ ...FIELDS, at_stud: '' }).errors.join(' '), /still alive/);
-  assert.match(readStallionForm({ ...FIELDS, at_stud: 'frozen' }).errors.join(' '), /year he died/);
-  assert.match(readStallionForm({ ...FIELDS, at_stud: 'dead', death_year: '2005' }).errors.join(' '), /before the year he was foaled/);
-  assert.deepEqual(readStallionForm({ ...FIELDS, at_stud: 'alive', death_year: '2020' }).values.death_year, null, 'alive: no year he died');
-  const v = readStallionForm({ ...FIELDS, at_stud: 'frozen', death_year: '2023' });
-  assert.deepEqual([v.errors, v.values.at_stud, v.values.death_year], [[], 'frozen', 2023]);
+test('"Is he standing at stud?" must be answered, with where for Yes and for frozen semen; the year he died is optional and becomes an end date', async () => {
+  assert.match(readStallionForm({ ...FIELDS, at_stud: '' }).errors.join(' '), /standing at stud/);
+  assert.match(readStallionForm({ ...FIELDS, at_stud: 'standing', stud_where: '' }).errors.join(' '), /where he is standing/);
+  assert.match(readStallionForm({ ...FIELDS, at_stud: 'frozen', stud_where: '' }).errors.join(' '), /where the frozen semen/);
+  assert.deepEqual(readStallionForm({ ...FIELDS, at_stud: 'unavailable', stud_where: 'x' }).errors, [], 'unavailable needs nothing more');
+  assert.equal(readStallionForm({ ...FIELDS, at_stud: 'unavailable', stud_where: 'x' }).values.stud_where, '');
+  assert.match(readStallionForm({ ...FIELDS, at_stud: 'unavailable', death_year: '2005' }).errors.join(' '), /before the year he was foaled/);
+  assert.equal(readStallionForm({ ...FIELDS, at_stud: 'standing', death_year: '2020' }).values.death_year, null, 'standing: no year he died');
+  const v = readStallionForm({ ...FIELDS, at_stud: 'frozen', stud_where: 'Elite Stallion Services', death_year: '2023' });
+  assert.deepEqual([v.errors, v.values.at_stud, v.values.stud_where, v.values.death_year], [[], 'frozen', 'Elite Stallion Services', 2023]);
   const t = setup();
   try {
     t.env.DB.raw.exec("INSERT INTO sires (name, name_normalised) VALUES ('Qzxv Testsire', 'qzxv testsire')");
-    const id = await sentIn(t, { at_stud: 'frozen', death_year: '2023' });
+    const id = await sentIn(t, { at_stud: 'frozen', stud_where: 'Elite Stallion Services', death_year: '2023' });
     const card = (await (await t.call('/api/admin/stallion-submissions')).json()).submissions[0];
-    assert.deepEqual([card.at_stud, card.death_year], ['frozen', 2023], 'the owner area sees it');
+    assert.deepEqual([card.at_stud, card.stud_where, card.death_year], ['frozen', 'Elite Stallion Services', 2023], 'the owner area sees it');
     await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id, sire_id: sireRow(t).id } });
-    assert.deepEqual([sireRow(t).death_year, sireRow(t).at_stud], [2023, 'frozen']);
+    assert.deepEqual([sireRow(t).death_year, sireRow(t).at_stud, sireRow(t).stud_where], [2023, 'frozen', 'Elite Stallion Services']);
     const facts = (await (await t.call('/api/search?q=Qzxv%20Testsire&field=sire')).json()).facts;
     assert.match(facts, /^Qzxv Testsire \(ISH\), foaled 2009, died 2023, by Balou du Rouet/);
-    assert.ok(!/frozen|semen|standing|stud/i.test(facts), 'whether he is at stud is never on the site');
+    for (const path of ['/api/search?q=Qzxv%20Testsire&field=sire', '/api/stallions']) {
+      const body = await (await t.call(path)).text();
+      assert.ok(!/frozen|semen|Elite Stallion|standing/i.test(body), `${path}: whether and where he stands is never on the site`);
+    }
   } finally { t.restore(); }
 });

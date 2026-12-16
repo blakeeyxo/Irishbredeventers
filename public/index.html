@@ -218,11 +218,12 @@
           <label>Breeder (optional)<input type="text" name="breeder" maxlength="120"></label>
         </div>
         <fieldset class="stallion-alive">
-          <legend>Is he still alive?</legend>
-          <label class="chk"><input type="radio" name="at_stud" value="alive" required> Yes, he's standing at stud</label>
+          <legend>Is he standing at stud?</legend>
+          <label class="chk"><input type="radio" name="at_stud" value="standing" required> Yes, he's standing at stud</label>
           <label class="chk"><input type="radio" name="at_stud" value="frozen"> No, but frozen semen is available</label>
-          <label class="chk"><input type="radio" name="at_stud" value="dead"> No</label>
-          <label id="stallion-died" hidden>Year he died<input type="number" name="death_year" min="1960" max="2100" placeholder="e.g. 2023"></label>
+          <label class="chk"><input type="radio" name="at_stud" value="unavailable"> No, unavailable</label>
+          <label id="stallion-where" hidden><span id="stallion-where-label">Where is he standing?</span><input type="text" name="stud_where" maxlength="160" placeholder="e.g. Sligo Stud, Co. Sligo"></label>
+          <label id="stallion-died" hidden>Year he died, if he has died (optional)<input type="number" name="death_year" min="1960" max="2100" placeholder="e.g. 2023"></label>
         </fieldset>
 
         <h3 class="section-title">Photo</h3>
