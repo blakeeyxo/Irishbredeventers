@@ -878,6 +878,63 @@
   wantForm.addEventListener('submit', e => submitForm(e, '/api/wanted', f => Object.fromEntries(f),
     'Sent. We\'ll check it and email you when it\'s on the site.'));
 
+  /* "Send us your stallion": one photo, made smaller in the browser like the For Sale photos, with an optional crop. */
+  const stallionForm = $('stallion-send-form');
+  let sentPhoto = null;
+  const aboutBox = stallionForm.elements.about;
+  const countAbout = () => { $('stallion-about-count').textContent = `${aboutBox.value.length} of 300 characters`; };
+  aboutBox.addEventListener('input', countAbout);
+  function drawStallionThumb() {
+    $('stallion-thumb').innerHTML = sentPhoto ? `<figure><img src="${sentPhoto.url}" alt=""><figcaption>Your photo</figcaption>
+      <button type="button" class="btn-quiet" data-crop aria-label="Crop the photo">${sentPhoto.phone ? 'Cropped ✓' : 'Crop'}</button>
+      <button type="button" class="btn-quiet" data-remove aria-label="Remove the photo">Remove</button></figure>` : '';
+    $('stallion-photo').required = !sentPhoto;
+  }
+  $('stallion-thumb').addEventListener('click', async e => {
+    if (!sentPhoto) return;
+    if (e.target.closest('[data-remove]')) { URL.revokeObjectURL(sentPhoto.url); sentPhoto = null; drawStallionThumb(); return; }
+    if (!e.target.closest('[data-crop]')) return;
+    const p = sentPhoto;
+    const r = await framePhoto(p.original || p.file, { laptop: '4/3', phone: '4/3', title: 'Crop your photo' });
+    if (!r) return;
+    URL.revokeObjectURL(p.url);
+    Object.assign(p, { original: p.original || p.file, file: r.laptop, phone: r.phone, url: URL.createObjectURL(r.laptop) });
+    drawStallionThumb();
+  });
+  $('stallion-photo').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (sentPhoto) URL.revokeObjectURL(sentPhoto.url);
+    const small = await shrinkPhoto(f);
+    sentPhoto = { file: small, url: URL.createObjectURL(small) };
+    drawStallionThumb();
+  });
+  stallionForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const done = stallionForm.querySelector('.form-done'), btn = stallionForm.querySelector('button[type=submit]');
+    if (!sentPhoto) { done.textContent = 'Add a photo of him.'; return; }
+    const form = new FormData(stallionForm);
+    form.set('photo', sentPhoto.file);
+    if (sentPhoto.phone) form.set('photo_phone', sentPhoto.phone); else form.delete('photo_phone');
+    const check = await waitForTurnstile(stallionForm);
+    if (check.error) { done.textContent = check.error; return; }
+    form.set('turnstile', check.token);
+    btn.disabled = true;
+    done.textContent = 'Sending…';
+    try {
+      await api('/api/stallions/send', { method: 'POST', form });
+      stallionForm.reset(); countAbout();
+      URL.revokeObjectURL(sentPhoto.url); sentPhoto = null; drawStallionThumb();
+      done.textContent = "Thanks, he's been sent. We'll check everything and email you when he's live.";
+    } catch (err) {
+      done.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      resetTurnstile(stallionForm);
+    }
+  });
+
   /* "I want to sell": photos are made smaller in the browser before sending (long side 1600px), so uploads are quick. */
   const sellForm = $('sell-form');
   let sellPhotos = [];
@@ -954,8 +1011,11 @@
   const fmt = n => Number(n || 0).toLocaleString('en-IE');
   const stallionPhoto = s => s.image_key ? picture(imgUrl(s.image_key), `alt="${esc(s.name)}" loading="lazy"`) : `<span class="card-fallback" aria-hidden="true">${esc(SHORT)}</span>`;
   async function renderStallions(slot) {
+    const sending = slot === 'send';
     $('stallions-list').hidden = !!slot;
-    $('stallion-detail').hidden = !slot;
+    $('stallion-detail').hidden = !slot || sending;
+    $('stallion-send').hidden = !sending;
+    if (sending) return mountTurnstile(stallionForm);
     if (slot) return renderStallion(Number(slot));
     if (state.loaded.stallions) return;
     state.loaded.stallions = true;
@@ -978,8 +1038,8 @@
             <span class="btn sm">See the progeny</span>
           </span>
         </a>` : `
-        <a class="stallion-card open" href="/about#advertise" data-link>
-          <span class="stallion-open"><b>Stallion listing ${s.slot}</b>This space is available. List your stallion here</span>
+        <a class="stallion-card open" href="/stallions/send" data-link>
+          <span class="stallion-open"><b>Stallion listing ${s.slot}</b>This space is available. Send us your stallion</span>
         </a>`).join('');
       // The sires mentioned most: every appearance of their progeny in the results over the same 12 months.
       const top = d.top || [], max = Math.max(0, ...top.map(t => t.mentions));

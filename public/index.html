@@ -185,6 +185,7 @@
       <p class="eyebrow">Stallions</p>
       <h2 class="page-title">Stallions</h2>
       <p class="page-intro">Six stallions, with how their progeny are performing in the results.</p>
+      <p class="stallion-send-cta">Own a stallion? <a class="text-link" href="/stallions/send" data-link>Send us his photo and details</a> and we'll show them wherever he appears on the site.</p>
       <p class="window-label" id="stallions-window"></p>
       <div class="stallion-grid" id="stallion-grid"><div class="empty-state">Loading…</div></div>
       <section class="sire-chart-block" aria-labelledby="sire-chart-title">
@@ -195,6 +196,56 @@
       </section>
     </div>
     <div id="stallion-detail" hidden></div>
+
+    <div id="stallion-send" hidden>
+      <p><a class="text-link" href="/stallions" data-link>← All stallions</a></p>
+      <p class="eyebrow">Stallions</p>
+      <h2 class="page-title">Send us your stallion</h2>
+      <p class="page-intro">Send a photo of your stallion and a few details. We check everything before it goes on the site, then email you when he's live. His results and breeding come from our own records; the photo and your details come from you.</p>
+      <form class="form stallion-send-form" id="stallion-send-form">
+        <h3 class="section-title">Your stallion</h3>
+        <label>Stallion's name<input type="text" name="name" required maxlength="80"></label>
+        <div class="form-row">
+          <label>Studbook (optional)<input type="text" name="studbook" maxlength="20" placeholder="e.g. ISH, KWPN"></label>
+          <label>Year foaled (optional)<input type="number" name="foaled_year" min="1980" max="2100" placeholder="e.g. 2012"></label>
+        </div>
+        <div class="form-row">
+          <label>Sire (optional)<input type="text" name="sire" maxlength="80"></label>
+          <label>Dam (optional)<input type="text" name="dam" maxlength="80"></label>
+        </div>
+        <div class="form-row">
+          <label>Dam's sire (optional)<input type="text" name="dam_sire" maxlength="80"></label>
+          <label>Breeder (optional)<input type="text" name="breeder" maxlength="120"></label>
+        </div>
+
+        <h3 class="section-title">Photo</h3>
+        <label>One photo of him (JPG, PNG or WebP, up to 5 MB)<input type="file" name="photo" id="stallion-photo" accept="image/jpeg,image/png,image/webp" required></label>
+        <div class="fs-thumbs" id="stallion-thumb"></div>
+        <label>Photographer's name<input type="text" name="photographer" required maxlength="120"></label>
+
+        <h3 class="section-title">About him and your stud (optional)</h3>
+        <label>About him, in your own words <span class="form-note" id="stallion-about-count">0 of 300 characters</span><textarea name="about" maxlength="300" style="min-height:110px;"></textarea></label>
+        <div class="form-row">
+          <label>Stud name<input type="text" name="stud_name" maxlength="120"></label>
+          <label>Stud fee<input type="text" name="stud_fee" maxlength="60" placeholder="e.g. €1,500 LFG"></label>
+        </div>
+        <label>Website<input type="url" name="website" maxlength="300" placeholder="https://"></label>
+        <p class="form-note">Your words, stud fee and website are shown when he has one of the six featured stallion spaces.</p>
+        <label class="chk"><input type="checkbox" name="wants_featured"> I'm interested in a featured stallion space</label>
+
+        <h3 class="section-title">Your details</h3>
+        <p class="form-note">Only used to tell you when he's live, or if we have a question. Never shown on the site.</p>
+        <div class="form-row">
+          <label>Your name<input type="text" name="contact_name" required maxlength="80"></label>
+          <label>Phone (optional)<input type="tel" name="contact_phone" maxlength="40"></label>
+        </div>
+        <label>Email<input type="email" name="contact_email" required maxlength="200"></label>
+        <label class="chk"><input type="checkbox" name="permission" required> I own this photo or have the photographer's permission for it to be shown on iber.ie, ibsr.ie and the Irish Bred Results Facebook page.</label>
+        <div class="ts-slot"></div>
+        <button class="btn" type="submit">Send my stallion for review</button>
+        <div class="form-done" role="status"></div>
+      </form>
+    </div>
   </section>
 
   <!-- FOR SALE: ads sent in by sellers, approved and paid, from the shared database -->
@@ -438,7 +489,7 @@
           </table>
         </div>
         <p>Horses are not people, so horse details are not personal data. Rider names are. Rider names are shown on results for display only and cannot be searched.</p>
-        <p>If you sell a horse here, we keep your name, email and phone only to send you your ad's updates and buyers' messages; they are never shown on the site. A buyer's message to a seller is emailed to that seller. The same goes for a post saying what horse you're looking for: your details are kept only to send you sellers' answers, which are emailed to you. Correction forms and results or breeding sent in keep your contact details only so we can reply.</p>
+        <p>If you sell a horse here, we keep your name, email and phone only to send you your ad's updates and buyers' messages; they are never shown on the site. A buyer's message to a seller is emailed to that seller. The same goes for a post saying what horse you're looking for: your details are kept only to send you sellers' answers, which are emailed to you. If you send us your stallion, we keep his details, the photo, the photographer's name and your permission to show it; your name, email and phone are kept only to tell you when he's live or ask a question, and are never shown. Correction forms and results or breeding sent in keep your contact details only so we can reply.</p>
 
         <h4>Riders under 18</h4>
         <p>Some riders are under 18. We show name and placing only. We do not show photos, ages or contact details. A rider or a parent/guardian can ask for removal at any time.</p>
