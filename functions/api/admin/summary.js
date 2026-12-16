@@ -5,6 +5,7 @@ import { TO_CHECK_SQL } from '../../../lib/results.js';
 import { tidyKnownSires } from '../../../lib/breeding.js';
 import { siteFor } from '../../../lib/sites.js';
 import { SEEN_SQL } from './subscribers.js';
+import { countPending } from '../../../lib/stallion-submissions.js';
 
 let lastTidy = 0;
 
@@ -26,5 +27,7 @@ export async function onRequestGet({ env, data }) {
     submissions = await env.SHARED.prepare("SELECT COUNT(*) AS n FROM submission WHERE site = ? AND status = 'pending'").bind(siteFor(env).id).first()
       .then(x => x.n).catch(() => 0);
   }
-  return json({ ...r, submissions, user: data.user.email, mailReady: Boolean(env.MAIL_API_KEY && env.MAIL_FROM), countries: COUNTRIES });
+  // Stallions sent in by owners waiting for this site's decision (shared database).
+  const stallions = env.SHARED ? await countPending(env.SHARED, siteFor(env).id).catch(() => 0) : 0;
+  return json({ ...r, submissions, stallions, user: data.user.email, mailReady: Boolean(env.MAIL_API_KEY && env.MAIL_FROM), countries: COUNTRIES });
 }

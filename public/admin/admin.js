@@ -7,7 +7,7 @@
 
   /* ---------- Tabs ---------- */
   let countryList = [];
-  const loaders = { results: loadBatches, unverified: loadUnverified, news: () => loadNews(), ads: () => { loadAds(); loadLinks(); }, stallions: loadStallions, horses: () => { loadBreeding(); loadShared(); }, forsale: () => { loadForSale(); loadWanted(); }, analytics: () => loadAnalytics(), messages: () => { loadSubmissions(); loadComments(); loadCorrections(); loadEnquiries(); loadSignups(); }, email: () => loadEmail() };
+  const loaders = { results: loadBatches, unverified: loadUnverified, news: () => loadNews(), ads: () => { loadAds(); loadLinks(); }, stallions: () => { loadStallions(); loadSent(); }, horses: () => { loadBreeding(); loadShared(); }, forsale: () => { loadForSale(); loadWanted(); }, analytics: () => loadAnalytics(), messages: () => { loadSubmissions(); loadComments(); loadCorrections(); loadEnquiries(); loadSignups(); }, email: () => loadEmail() };
   $('adm-tabs').addEventListener('click', e => {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
@@ -19,7 +19,7 @@
   async function loadSummary() {
     const s = await api('/api/admin/summary');
     $('who').textContent = `Logged in as ${s.user}`;
-    for (const k of ['unverified', 'comments', 'corrections', 'enquiries', 'signups']) {
+    for (const k of ['unverified', 'comments', 'corrections', 'enquiries', 'signups', 'stallions']) {
       const el = $('n-' + k);
       el.textContent = s[k];
       el.hidden = !s[k];
@@ -1250,6 +1250,146 @@
       stallionNote = { slot: Number(f.dataset.slot), ok: true, text: '✓ Cleared. The listing shows as available on the Stallions page.' };
       loadStallions();
     } catch (err) { const d = f.querySelector('.form-done'); d.className = 'form-done err'; d.textContent = `Not cleared: ${err.message}`; }
+  });
+
+  /* ---------- Stallions sent in by owners ("Send us your stallion"): approve, reject, feature, remove a photo ---------- */
+  const OTHER = { iber: 'IBER', ibsr: 'IBSR' };
+  const PED_LABEL = { foaled_year: 'Year foaled', sire: 'Sire', dam: 'Dam', dam_sire: "Dam's sire", breeder: 'Breeder' };
+  let sentView = 'pending', sentData = null;
+  const subPhoto = key => `/api/admin/stallion-submissions?${new URLSearchParams({ photo: key })}`;
+  function otherLine(x) {
+    if (!x.other_site) return '';
+    const who = OTHER[x.other_site] || x.other_site;
+    return `<p class="meta st-cross">On ${esc(who)}: ${x.other_status === 'approved' ? `<b>approved</b>${x.other_sire_name ? ` as ${esc(x.other_sire_name)}` : ''}`
+      : x.other_status === 'rejected' ? '<b>rejected</b>' : 'waiting'}${x.other_decided_at ? ` (${esc(niceDate(x.other_decided_at))})` : ''}</p>`;
+  }
+  function sentCard(x) {
+    const ped = [x.studbook && `Studbook ${x.studbook}`, x.foaled_year && `foaled ${x.foaled_year}`,
+      x.sire && `by ${x.sire}`, x.dam && `out of ${x.dam}${x.dam_sire ? ` (by ${x.dam_sire})` : ''}`, x.breeder && `bred by ${x.breeder}`].filter(Boolean).join(', ');
+    const stud = [x.stud_name, x.stud_fee && `Fee ${x.stud_fee}`, x.website].filter(Boolean);
+    const cand = x.candidates || [];
+    const matchUi = x.status !== 'pending' ? (x.sire_name ? `<p class="meta">Approved as <b>${esc(x.sire_name)}</b>${x.decided_at ? ` on ${esc(niceDate(x.decided_at))}` : ''}.</p>` : '')
+      : `<label>Which stallion in the results is this?
+          <select name="sire_id">${cand.length === 1 ? '' : `<option value="">${cand.length ? 'Choose… (more than one matches)' : 'None matches: type his name below'}</option>`}${cand.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
+        <label>Or type his name exactly as it is in the results<input name="sire_name" list="sire-names" maxlength="120"></label>`;
+    const plan = x.status === 'pending' && x.plan ? x.plan : null;
+    const planUi = plan ? `<p class="meta">On approval${Object.keys(plan.fill).length ? `, fills: ${Object.keys(plan.fill).map(c => esc(c.replace('ped_', '').replace('birth_year', 'year foaled').replace('_', "'s "))).join(', ')}` : ', no breeding to fill'}${plan.conflicts.length ? `; ${plan.conflicts.length} differ from ours (you'll choose)` : ''}.</p>` : '';
+    return `<form class="form adm-card st-sent-card" data-id="${x.id}">
+      <div class="st-sent-row">
+        <a class="st-sent-photo" href="${subPhoto(x.photo_key)}" target="_blank" rel="noopener"><img src="${subPhoto(x.photo_key)}" alt="Photo sent for ${esc(x.name)}" loading="lazy"></a>
+        <div>
+          <b>${esc(x.name)}</b> <span class="meta">sent ${esc(niceDate(x.created_at))} on ${esc(OTHER[x.site] || x.site)}${x.wants_featured ? ' · <b>interested in a featured space</b>' : ''}</span>
+          ${ped ? `<p class="meta">${esc(ped)}</p>` : ''}
+          ${x.about ? `<p style="white-space:pre-wrap;margin:6px 0;">${esc(x.about)}</p>` : ''}
+          ${stud.length ? `<p class="meta">${stud.map(esc).join(' · ')}</p>` : ''}
+          <p class="meta">Photo by ${esc(x.photographer)} · permission ticked ${esc(niceDate(x.permission_at))}: “${esc(x.permission_text)}”</p>
+          <p class="meta">Contact (never shown): ${esc(x.contact_name)} · <a href="mailto:${esc(x.contact_email)}">${esc(x.contact_email)}</a>${x.contact_phone ? ` · ${esc(x.contact_phone)}` : ''}</p>
+          ${otherLine(x)}
+        </div>
+      </div>
+      ${matchUi}${planUi}
+      <div class="st-choices"></div>
+      <fieldset class="st-edit" hidden><legend>Edit, then approve</legend>
+        <div class="form-row">
+          ${[['name', 'Name'], ['studbook', 'Studbook'], ['foaled_year', 'Year foaled'], ['sire', 'Sire'], ['dam', 'Dam'], ['dam_sire', "Dam's sire"], ['breeder', 'Breeder'], ['stud_name', 'Stud name'], ['stud_fee', 'Stud fee'], ['website', 'Website']]
+            .map(([k, l]) => `<label>${l}<input name="e_${k}" value="${esc(x[k] ?? '')}" maxlength="300"></label>`).join('')}
+        </div>
+        <label>About him (300 characters)<textarea name="e_about" maxlength="300">${esc(x.about || '')}</textarea></label>
+      </fieldset>
+      <div class="adm-actions">
+        ${x.status === 'pending' ? `<button class="btn sm" type="button" data-sent-act="approve">Approve</button>
+          <button class="btn sm alt" type="button" data-sent-act="edit">Edit then approve</button>
+          <button class="btn sm alt" type="button" data-sent-act="reject">Reject</button>` : ''}
+        ${x.status === 'approved' ? `<select name="slot" aria-label="Featured space">${[1, 2, 3, 4, 5, 6].map(n => {
+          const f = (sentData.featured || []).find(z => z.slot === n);
+          return `<option value="${n}">Space ${n}${f ? ` (now ${esc(f.name)})` : ' (empty)'}</option>`; }).join('')}</select>
+          <button class="btn sm" type="button" data-sent-act="feature">Put in featured space</button>` : ''}
+      </div>
+      <div class="form-done" role="status"></div>
+    </form>`;
+  }
+  async function loadSent() {
+    const box = $('st-sent-list');
+    try {
+      sentData = await api(`/api/admin/stallion-submissions?status=${sentView}`);
+    } catch (err) { box.innerHTML = `<p class="meta">${esc(err.message)}</p>`; return; }
+    const n = sentData.counts.pending;
+    for (const id of ['n-st-sent', 'n-st-pending']) { $(id).textContent = n; $(id).hidden = !n; }
+    document.querySelectorAll('#st-sent-views [data-sent]').forEach(b => b.classList.toggle('active', b.dataset.sent === sentView));
+    box.innerHTML = sentData.submissions.length ? sentData.submissions.map(sentCard).join('')
+      : `<div class="empty-state">${sentView === 'pending' ? 'Nothing waiting.' : sentView === 'approved' ? 'None approved yet.' : 'None rejected.'}</div>`;
+    $('st-photos-list').innerHTML = sentData.photos.length ? `<table class="adm-table"><thead><tr><th></th><th>Stallion</th><th>Photographer</th><th>Permission</th><th></th></tr></thead><tbody>
+      ${sentData.photos.map(p => `<tr><td><img src="/media/${esc(p.photo_key)}" alt="" style="width:72px;height:54px;object-fit:cover;"></td><td>${esc(p.name)}</td><td>${esc(p.photo_by)}</td>
+        <td>${esc(niceDate(p.photo_permission_at))}</td><td><button class="btn sm alt" type="button" data-remove-photo="${p.id}" data-name="${esc(p.name)}">Remove photo</button></td></tr>`).join('')}
+      </tbody></table>` : '<p class="meta">No approved photos yet.</p>';
+  }
+  $('st-sent-views').addEventListener('click', e => { const b = e.target.closest('[data-sent]'); if (b) { sentView = b.dataset.sent; loadSent(); } });
+  async function sentPost(card, body) {
+    const msg = card.querySelector('.form-done');
+    msg.className = 'form-done';
+    try {
+      const res = await fetch('/api/admin/stallion-submissions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 409 || res.ok) return { status: res.status, ...d };
+      throw new Error(d.error || 'Something went wrong.');
+    } catch (err) { msg.className = 'form-done err'; msg.textContent = err.message; return null; }
+  }
+  $('st-sent-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sent-act]');
+    if (!b) return;
+    const card = b.closest('[data-id]'), id = Number(card.dataset.id), f = card.elements, msg = card.querySelector('.form-done');
+    const act = b.dataset.sentAct;
+    if (act === 'edit') { card.querySelector('.st-edit').hidden = false; b.textContent = 'Save and approve'; b.dataset.sentAct = 'approve-edited'; return; }
+    if (act === 'reject') {
+      const note = prompt('Reject this stallion on this site? A note for yourself (optional):', '');
+      if (note === null) return;
+      if (await sentPost(card, { action: 'reject', id, note })) { await loadSent(); refreshSummary(); }
+      return;
+    }
+    if (act === 'feature') {
+      const slot = Number(f.slot.value);
+      let r = await sentPost(card, { action: 'feature', id, slot });
+      if (r && r.status === 409 && r.occupied) {
+        if (!confirm(`Space ${slot} has ${r.occupied} in it now. Replace ${r.occupied} with this stallion?`)) return;
+        r = await sentPost(card, { action: 'feature', id, slot, replace: true });
+      }
+      if (r && r.ok) { msg.className = 'form-done ok'; msg.textContent = `✓ ${r.name} is in featured space ${r.slot}.`; loadStallions(); loadSent(); }
+      return;
+    }
+    // Approve (or save the edits and approve).
+    const body = { action: 'approve', id, sire_id: f.sire_id ? Number(f.sire_id.value) || null : null, sire_name: f.sire_name ? f.sire_name.value.trim() : '' };
+    if (act === 'approve-edited') {
+      body.edits = {};
+      for (const k of ['name', 'studbook', 'foaled_year', 'sire', 'dam', 'dam_sire', 'breeder', 'stud_name', 'stud_fee', 'website', 'about']) body.edits[k] = f[`e_${k}`].value;
+    }
+    const choices = card.querySelector('.st-choices');
+    body.choices = Object.fromEntries([...choices.querySelectorAll('input[type=radio]:checked')].map(r => [r.name.replace(/^ch_/, ''), r.value]));
+    let r = await sentPost(card, body);
+    if (r && r.status === 409 && r.needsChoice) {
+      // Ours and theirs differ: the owner chooses each one; nothing is overwritten without a choice.
+      choices.innerHTML = `<p class="iss">These differ from what we have. Choose for each, then press Approve again.</p>${r.needsChoice.map(c => `<div class="st-choice"><b>${esc(PED_LABEL[c.field] || c.field)}</b>
+        <label class="chk"><input type="radio" name="ch_${c.field}" value="ours" checked> Keep ours: ${esc(c.ours)}</label>
+        <label class="chk"><input type="radio" name="ch_${c.field}" value="theirs"> Use theirs: ${esc(c.theirs)}</label></div>`).join('')}`;
+      return;
+    }
+    if (r && r.status === 409 && r.photoExists) {
+      if (!confirm(`${r.sire} already has an approved photo. Replace it with this one?`)) return;
+      r = await sentPost(card, { ...body, replace_photo: true });
+    }
+    if (r && r.ok) {
+      msg.className = 'form-done ok';
+      msg.textContent = `✓ Approved as ${r.sire}.${r.filled.length ? ' Breeding filled in.' : ''} ${r.emailed ? 'The sender has been emailed.' : 'Email is not set up, so the sender was not emailed.'}`;
+      setTimeout(() => { loadSent(); refreshSummary(); }, 1500);
+    }
+  });
+  $('st-photos-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-remove-photo]');
+    if (!b || !confirm(`Remove ${b.dataset.name}'s photo from this site? The photo and its phone version are deleted, also from a featured space it was put in. If it was approved on the other site too, remove it there as well.`)) return;
+    try {
+      const r = await api('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'remove_photo', sire_id: Number(b.dataset.removePhoto) } });
+      b.closest('td').innerHTML = `<span class="meta">Removed${r.listings ? `, also from ${r.listings} featured space${r.listings === 1 ? '' : 's'}` : ''}.</span>`;
+      loadStallions();
+    } catch (err) { alert(err.message); }
   });
 
   /* ---------- Breeding records: find a horse or a stallion, correct its breeding ---------- */

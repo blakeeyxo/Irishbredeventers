@@ -581,7 +581,12 @@ a.bar-row:hover .bar-label { color: var(--navy); text-decoration: underline; tex
 /* The automatic facts (from our own records): plain and easy to read, on a phone too. */
 .stallion-facts { display: block; font-size: 16px; line-height: 1.55; color: var(--ink); margin: 0 0 10px; }
 .stallion-card .stallion-facts { font-size: 15px; margin: 2px 0 6px; }
-.search-facts { background: var(--cream-2); border-left: 3px solid var(--gold); padding: 12px 14px; margin: 0 0 16px; }
+.search-facts { display: flex; gap: 14px; align-items: flex-start; background: var(--cream-2); border-left: 3px solid var(--gold); padding: 12px 14px; margin: 0 0 16px; }
+.search-facts .stallion-facts { margin: 0; }
+.search-facts-photo { flex: 0 0 120px; aspect-ratio: 4 / 3; overflow: hidden; background: var(--paper); }
+.search-facts-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 520px) { .search-facts { flex-direction: column; } .search-facts-photo { flex-basis: auto; width: 100%; max-width: 320px; } }
+.stallion-stud { font-size: 15.5px; color: var(--ink); margin: 0 0 10px; }
 
 /* ---------- For sale: DoneDeal/HorseQuest-style ad cards, in the Stallions page's look ---------- */
 .fs-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }

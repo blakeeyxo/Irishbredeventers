@@ -111,3 +111,102 @@ test('pedigree: only empty fields are filled; a different value needs a choice a
   assert.equal(pedigreePlan(sire, sub, { foaled_year: 'ours' }).fill.birth_year, undefined);
   assert.equal(pedigreePlan(sire, sub, { foaled_year: 'theirs' }).fill.birth_year, 2010);
 });
+
+async function sentIn(t, fields = {}) {
+  const res = await t.call('/api/stallions/send', { method: 'POST', form: sendForm({ ...FIELDS, name: 'Qzxv Testsire', ...fields }) });
+  assert.equal(res.status, 200, await res.clone().text());
+  return t.env.SHARED.raw.prepare('SELECT id FROM stallion_submission ORDER BY id DESC').get().id;
+}
+const sireRow = (t, name = 'Qzxv Testsire') => t.env.DB.raw.prepare('SELECT * FROM sires WHERE name = ?').get(name);
+
+test('approval: the owner area sees the match and the other site; approving fills only empty breeding, adds the photo, emails, and never touches the six spaces', async () => {
+  const t = setup();
+  try {
+    t.env.DB.raw.exec("INSERT INTO sires (name, name_normalised, breed_code, ped_sire) VALUES ('Qzxv Testsire', 'qzxv testsire', '', 'Balou du Rouet')");
+    t.env.DB.raw.exec("INSERT INTO stallions (slot, name, sire_names, blurb) VALUES (2, 'Someone Else', 'Someone Else', 'Paid listing')");
+    const before = JSON.stringify(t.env.DB.raw.prepare('SELECT * FROM stallions ORDER BY slot').all());
+    const id = await sentIn(t);
+    const list = await (await t.call('/api/admin/stallion-submissions')).json();
+    const x = list.submissions[0];
+    assert.deepEqual([x.name, x.candidates.map(c => c.name), x.other_site, x.other_status, list.counts.pending], ['Qzxv Testsire', ['Qzxv Testsire'], 'ibsr', 'pending', 1]);
+    assert.equal((await (await t.call('/api/admin/summary')).json()).stallions, 1);
+    // Nobody but the owner sees the waiting photo.
+    assert.equal((await t.call(`/api/admin/stallion-submissions?photo=${encodeURIComponent(x.photo_key)}`, { host: 'www.iber.ie' })).status, 404);
+    // Approving without choosing the stallion is refused.
+    assert.match((await (await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id } })).json()).error, /Choose which stallion/);
+    t.sent.length = 0;
+    const out = await (await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id, sire_id: x.candidates[0].id } })).json();
+    assert.equal(out.ok, true, JSON.stringify(out));
+    const s = sireRow(t);
+    assert.deepEqual([s.ped_sire, s.ped_dam, s.ped_dam_sire, s.ped_breeder, s.birth_year, s.breed_code], ['Balou du Rouet', 'Sligo Lady', 'Cruising', 'Seamus Gorevan', 2009, 'ISH']);
+    assert.match(s.photo_key, /^sires\//);
+    assert.deepEqual([s.photo_permission, s.photo_by], [PERMISSION, 'Jane Lens']);
+    assert.ok(t.env.MEDIA.objects.has(s.photo_key));
+    assert.equal((await t.call(`/media/${s.photo_key}`)).status, 200, 'the approved photo is served');
+    assert.equal(JSON.stringify(t.env.DB.raw.prepare('SELECT * FROM stallions ORDER BY slot').all()), before, 'the six featured spaces are untouched');
+    assert.deepEqual(t.sent.map(m => [m.to[0], m.subject]), [['pat@example.ie', 'Qzxv Testsire is live on IBER']]);
+    // The other site still has it waiting, and sees this site's decision.
+    assert.deepEqual(t.env.SHARED.raw.prepare('SELECT site, status, sire_name FROM stallion_submission_site ORDER BY site').all().map(r => [r.site, r.status, r.sire_name]),
+      [['iber', 'approved', 'Qzxv Testsire'], ['ibsr', 'pending', '']]);
+  } finally { t.restore(); }
+});
+
+test('approval: a different value in our breeding is never overwritten without a choice', async () => {
+  const t = setup();
+  try {
+    t.env.DB.raw.exec("INSERT INTO sires (name, name_normalised, birth_year, ped_sire) VALUES ('Qzxv Testsire', 'qzxv testsire', 2008, 'Some Other Sire')");
+    const id = await sentIn(t);
+    const sireId = sireRow(t).id;
+    const r = await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id, sire_id: sireId } });
+    assert.equal(r.status, 409);
+    assert.deepEqual((await r.json()).needsChoice.map(c => [c.field, c.ours, c.theirs]), [['foaled_year', 2008, 2009], ['sire', 'Some Other Sire', 'Balou du Rouet']]);
+    assert.deepEqual([sireRow(t).ped_sire, sireRow(t).photo_key], ['Some Other Sire', null], 'nothing changed yet');
+    await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id, sire_id: sireId, choices: { foaled_year: 'ours', sire: 'theirs' } } });
+    assert.deepEqual([sireRow(t).birth_year, sireRow(t).ped_sire, sireRow(t).ped_dam], [2008, 'Balou du Rouet', 'Sligo Lady']);
+  } finally { t.restore(); }
+});
+
+test('featured space only on request, asking before replacing; stud details shown only there; contact details never public', async () => {
+  const t = setup();
+  try {
+    t.env.DB.raw.exec("INSERT INTO sires (name, name_normalised) VALUES ('Qzxv Testsire', 'qzxv testsire')");
+    t.env.DB.raw.exec("INSERT INTO stallions (slot, name, sire_names) VALUES (1, 'Someone Else', 'Someone Else')");
+    const id = await sentIn(t);
+    await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id, sire_id: sireRow(t).id } });
+    const asked = await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'feature', id, slot: 1 } });
+    assert.equal(asked.status, 409);
+    assert.equal((await asked.json()).occupied, 'Someone Else');
+    assert.equal(t.env.DB.raw.prepare('SELECT name FROM stallions WHERE slot = 1').get().name, 'Someone Else', 'not replaced without saying yes');
+    assert.equal((await (await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'feature', id, slot: 1, replace: true } })).json()).ok, true);
+    const pub = await (await t.call('/api/stallions/1')).json();
+    assert.deepEqual([pub.stallion.name, pub.stallion.stud_name, pub.stallion.stud_fee, pub.stallion.link, pub.stallion.blurb],
+      ['Qzxv Testsire', 'Sligo Stud', '€1,500 LFG', 'https://sligostud.ie', 'A kind, sound stallion.']);
+    assert.match(pub.stallion.image_key, /^ads\//);
+    for (const path of ['/api/stallions', '/api/stallions/1', '/api/search?q=Qzxv%20Testsire&field=sire']) {
+      const body = await (await t.call(path)).text();
+      for (const secret of ['pat@example.ie', 'Pat Owner', '087 1234567', 'Jane Lens']) assert.ok(!body.includes(secret), `${path} must not show ${secret}`);
+    }
+    const search = await (await t.call('/api/search?q=Qzxv%20Testsire&field=sire')).json();
+    assert.match(search.sire_photo, /^sires\//, 'his approved photo shows with his facts in a sire search');
+  } finally { t.restore(); }
+});
+
+test('reject on one site leaves the other waiting; removing a photo deletes it and its phone version, also from a featured space', async () => {
+  const t = setup();
+  try {
+    t.env.DB.raw.exec("INSERT INTO sires (name, name_normalised) VALUES ('Qzxv Testsire', 'qzxv testsire')");
+    const one = await sentIn(t);
+    await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'reject', id: one, note: 'Blurry' } });
+    assert.deepEqual(t.env.SHARED.raw.prepare('SELECT site, status FROM stallion_submission_site WHERE submission_id = ? ORDER BY site').all(one).map(r => r.status), ['rejected', 'pending']);
+    const two = await sentIn(t);
+    await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'approve', id: two, sire_id: sireRow(t).id } });
+    await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'feature', id: two, slot: 3 } });
+    const key = sireRow(t).photo_key, listingKey = t.env.DB.raw.prepare('SELECT image_key FROM stallions WHERE slot = 3').get().image_key;
+    t.env.MEDIA.objects.set(key.replace(/(\.\w+)$/, '-phone$1'), { body: new ArrayBuffer(1) });
+    const out = await (await t.call('/api/admin/stallion-submissions', { method: 'POST', body: { action: 'remove_photo', sire_id: sireRow(t).id } })).json();
+    assert.deepEqual([out.ok, out.listings], [true, 1]);
+    assert.equal(sireRow(t).photo_key, null);
+    assert.ok(![...t.env.MEDIA.objects.keys()].some(k => k.startsWith(key.replace(/\.\w+$/, '')) || k.startsWith(listingKey.replace(/\.\w+$/, ''))), 'photo and phone version deleted');
+    assert.equal(t.env.DB.raw.prepare('SELECT image_key FROM stallions WHERE slot = 3').get().image_key, null);
+  } finally { t.restore(); }
+});

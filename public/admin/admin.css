@@ -322,3 +322,12 @@ details.adm-notes summary { cursor: pointer; font-weight: 600; color: var(--navy
 .em-preview { width: 100%; max-width: 640px; height: 560px; border: 1px solid var(--rule-strong); background: #F6F3E9; display: block; }
 .em-news { border: 1px solid var(--rule); padding: 8px 12px; margin: 12px 0; }
 .em-news summary { cursor: pointer; font-weight: 600; }
+
+/* Stallions → Sent in by owners */
+.st-sent-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 14px; align-items: start; }
+.st-sent-photo img { width: 160px; height: 120px; object-fit: cover; display: block; border: 1px solid var(--rule); }
+@media (max-width: 600px) { .st-sent-row { grid-template-columns: minmax(0, 1fr); } .st-sent-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; } }
+.st-choice { border-top: 1px solid var(--rule); padding: 8px 0; }
+.st-edit { border: 1px solid var(--rule); padding: 8px 12px; margin: 10px 0; }
+.st-photos { margin-top: 18px; }
+.st-check { color: var(--alert); font-size: 13px; }

@@ -35,17 +35,17 @@ export async function onRequestGet({ env, request }) {
       ORDER BY f.rank, e.start_date DESC LIMIT ${LIMIT}`).bind(match).all(),
     env.DB.prepare(`SELECT COUNT(*) AS n FROM placings_fts f JOIN placings p ON p.id = f.rowid WHERE placings_fts MATCH ?1 AND ${PUBLIC_SQL}`).bind(match).first()
   ]);
-  const facts = url.searchParams.get('field') === 'sire' ? await sireFacts(env, q) : '';
-  return json({ q, total: count.n, rows: rows.results, facts }, { headers: { 'cache-control': 'public, max-age=60' } });
+  const sire = url.searchParams.get('field') === 'sire' ? await sireFacts(env, q) : null;
+  return json({ q, total: count.n, rows: rows.results, facts: sire ? sire.facts : '', sire_photo: sire ? sire.photo_key : null }, { headers: { 'cache-control': 'public, max-age=60' } });
 }
 
 // A sire search (a click on a name in "Sires mentioned most") that finds exactly one sire record: his automatic facts.
 async function sireFacts(env, q) {
   const words = normaliseName(String(q).replace(/\s*[([][^)\]]*[)\]]/g, ' ')).split(' ').filter(Boolean).slice(0, 8);
-  if (!words.length) return '';
-  const { results } = await env.DB.prepare(`SELECT id, name, breed_code, birth_year, ped_sire, ped_dam, ped_dam_sire, ped_breeder FROM sires
+  if (!words.length) return null;
+  const { results } = await env.DB.prepare(`SELECT id, name, breed_code, birth_year, ped_sire, ped_dam, ped_dam_sire, ped_breeder, photo_key FROM sires
     WHERE ${words.map(() => "(' ' || name_normalised || ' ') LIKE ?").join(' AND ')} LIMIT 2`).bind(...words.map(w => `% ${w}%`)).all();
-  if (results.length !== 1) return '';
+  if (results.length !== 1) return null;
   const sire = results[0];
-  return stallionFacts(sire, summary(await progeny(env.DB, '', rollingWindow(), [sire])), siteFor(env).short);
+  return { facts: stallionFacts(sire, summary(await progeny(env.DB, '', rollingWindow(), [sire])), siteFor(env).short), photo_key: sire.photo_key || null };
 }

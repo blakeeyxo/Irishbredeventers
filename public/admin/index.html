@@ -36,7 +36,7 @@
     <button class="chip" data-a="unverified">Unverified <span class="count" id="n-unverified" hidden></span></button>
     <button class="chip" data-a="news">News</button>
     <button class="chip" data-a="ads">Ads</button>
-    <button class="chip" data-a="stallions">Stallions</button>
+    <button class="chip" data-a="stallions">Stallions <span class="count" id="n-stallions" hidden></span></button>
     <button class="chip" data-a="horses">Horses</button>
     <button class="chip" data-a="forsale">For sale <span class="count" id="n-forsale" hidden></span></button>
     <button class="chip" data-a="analytics">Analytics</button>
@@ -339,6 +339,17 @@
   <div class="adm-pane" id="adm-stallions">
     <h3>Stallions</h3>
     <p class="intro">The Stallions page has six paid listings, <b>Stallions – Listing 1</b> to <b>6</b>, shown in that order (1 is top left). Each listing opens its own page with the progeny breakdown, counted from every result for horses whose sire matches the names in "Sire name in the results". If the sire is spelt more than one way in the results, list every spelling, separated by commas. Clear a listing to show it as available.</p>
+    <section class="block st-sent" id="st-sent-box">
+      <h3>Sent in by owners <span class="count" id="n-st-sent" hidden></span></h3>
+      <p class="intro">Stallions sent in through <b>Send us your stallion</b> (/stallions/send). One form sends them to both sites; each site approves or rejects them for itself, and you can see below what the other site did. <b>Approve</b> puts the photo on that stallion wherever he appears on this site, fills only the empty parts of his breeding (where ours is different, you choose) and emails the sender. It does <b>not</b> put him in one of the six featured spaces: use <b>Put in featured space</b> for that. The photographer's name and the contact details are never shown on the site.</p>
+      <div class="adm-tabs" id="st-sent-views">
+        <button class="chip active" type="button" data-sent="pending">Waiting <span class="count" id="n-st-pending" hidden></span></button>
+        <button class="chip" type="button" data-sent="approved">Approved</button>
+        <button class="chip" type="button" data-sent="rejected">Rejected</button>
+      </div>
+      <div id="st-sent-list"><p class="meta">Loading…</p></div>
+      <details class="st-photos" id="st-photos"><summary>Approved photos on this site</summary><div id="st-photos-list"></div></details>
+    </section>
     <section class="st-feature" id="st-feature"></section>
     <div class="stallion-admin" id="st-list"><p class="meta">Loading…</p></div>
     <datalist id="sire-names"></datalist>

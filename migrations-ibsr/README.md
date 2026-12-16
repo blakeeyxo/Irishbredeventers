@@ -17,3 +17,7 @@ read by `lib/parser-sj.js`, then saved by the same import as IBER (`lib/import.j
 
 The shared horse database (`migrations-shared/`, D1 `irishbredhorses`, binding `SHARED`) stays the store of horses,
 stallions, pedigrees and breeders both sites can fill gaps from (owner area → Horses), and keeps the owners' submissions.
+
+`0004_stallion_photos.sql` is the same as IBER's `migrations/0023`: an approved stallion photo and its permission on a
+sire record, and the stud's details on the six featured listings. If `0001` is ever regenerated from IBER's
+migrations, drop `0004` at the same time.

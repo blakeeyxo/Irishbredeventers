@@ -46,6 +46,7 @@ import * as adminEnquiries from '../functions/api/admin/enquiries.js';
 import * as adminSubscribers from '../functions/api/admin/subscribers.js';
 import * as adminEmail from '../functions/api/admin/email.js';
 import * as stallionSend from '../functions/api/stallions/send.js';
+import * as adminStallionSubs from '../functions/api/admin/stallion-submissions.js';
 import * as adminSummary from '../functions/api/admin/summary.js';
 import * as sharedStallions from '../functions/api/shared/stallions.js';
 import * as sharedHorse from '../functions/api/shared/horse/[id].js';
@@ -73,6 +74,7 @@ const ROUTES = {
   '/api/results': results,
   '/api/stallions': stallions,
   '/api/stallions/send': stallionSend,
+  '/api/admin/stallion-submissions': adminStallionSubs,
   '/api/search': search,
   '/api/news': news,
   '/api/links': links,
