@@ -578,6 +578,10 @@ a.bar-row:hover .bar-label { color: var(--navy); text-decoration: underline; tex
   }
 }
 .stallion-pedigree { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 10px; }
+/* The automatic facts (from our own records): plain and easy to read, on a phone too. */
+.stallion-facts { display: block; font-size: 16px; line-height: 1.55; color: var(--ink); margin: 0 0 10px; }
+.stallion-card .stallion-facts { font-size: 15px; margin: 2px 0 6px; }
+.search-facts { background: var(--cream-2); border-left: 3px solid var(--gold); padding: 12px 14px; margin: 0 0 16px; }
 
 /* ---------- For sale: DoneDeal/HorseQuest-style ad cards, in the Stallions page's look ---------- */
 .fs-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }

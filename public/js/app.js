@@ -380,7 +380,8 @@
       if (seq !== searchSeq) return;
       const shown = d.rows.length < d.total ? ` (showing the first ${d.rows.length})` : '';
       countEl.textContent = `${d.total} match${d.total === 1 ? '' : 'es'} for "${q}"${shown}`;
-      out.innerHTML = d.rows.length ? flatTable(d.rows) : '<div class="empty-state">No matches. Try part of a name, or a different field.</div>';
+      const facts = d.facts ? `<p class="stallion-facts search-facts">${esc(d.facts)}</p>` : '';
+      out.innerHTML = facts + (d.rows.length ? flatTable(d.rows) : '<div class="empty-state">No matches. Try part of a name, or a different field.</div>');
     } catch (e) {
       if (seq === searchSeq) out.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`;
     }
@@ -967,6 +968,7 @@
           <span class="stallion-photo">${stallionPhoto(s)}</span>
           <span class="stallion-body">
             <b class="stallion-name">${esc(s.name)}</b>
+            ${s.facts ? `<span class="stallion-facts">${esc(s.facts)}</span>` : ''}
             ${s.blurb ? `<span class="stallion-blurb">${esc(s.blurb)}</span>` : ''}
             <dl class="stallion-specs">
               <div><dt>Mentions</dt><dd>${fmt(s.totals.mentions)}</dd></div>
@@ -1035,8 +1037,8 @@
         <div>
           <p class="eyebrow">Stallion</p>
           <h2 class="page-title">${esc(s.name)}</h2>
+          ${d.facts ? `<p class="stallion-facts">${esc(d.facts)}</p>` : pedigreeLine(d.pedigree)}
           ${s.blurb ? `<p class="page-intro">${esc(s.blurb)}</p>` : ''}
-          ${pedigreeLine(d.pedigree)}
           ${s.link ? `<p><a class="text-link" href="${esc(s.link)}" target="_blank" rel="noopener">Visit the stud's website ↗</a></p>` : ''}
         </div>
       </div>

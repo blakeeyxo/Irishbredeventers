@@ -1,7 +1,8 @@
 // The Stallions page: the six listings with their progeny's numbers, and the sires mentioned most,
 // all over the same rolling 12 months.
 import { json } from '../../lib/http.js';
-import { progeny, summary, rollingWindow, topSires } from '../../lib/stallions.js';
+import { progeny, summary, rollingWindow, topSires, matchSires, mainSire, stallionFacts } from '../../lib/stallions.js';
+import { siteFor } from '../../lib/sites.js';
 
 export async function onRequestGet({ env }) {
   const win = rollingWindow();
@@ -11,7 +12,10 @@ export async function onRequestGet({ env }) {
     const s = results.find(x => x.slot === slot);
     if (!s) { listings.push({ slot }); continue; }
     const { sire_names, ...pub } = s;
-    listings.push({ ...pub, totals: summary(await progeny(env.DB, sire_names, win)) });
+    const matched = await matchSires(env.DB, sire_names);
+    const totals = summary(await progeny(env.DB, sire_names, win, matched));
+    const own = await mainSire(env.DB, sire_names, matched);
+    listings.push({ ...pub, totals, facts: stallionFacts(own || { name: pub.name }, totals, siteFor(env).short) });
   }
   return json({ window: win, listings, top: await topSires(env.DB, win, 10) }, { headers: { 'cache-control': 'public, max-age=120' } });
 }
