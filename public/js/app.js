@@ -884,6 +884,14 @@
   const aboutBox = stallionForm.elements.about;
   const countAbout = () => { $('stallion-about-count').textContent = `${aboutBox.value.length} of 300 characters`; };
   aboutBox.addEventListener('input', countAbout);
+  // "Is he still alive?": the year he died is asked for (and needed) when he isn't.
+  const showDied = () => {
+    const v = (stallionForm.querySelector('input[name=at_stud]:checked') || {}).value;
+    $('stallion-died').hidden = !v || v === 'alive';
+    stallionForm.elements.death_year.required = !!v && v !== 'alive';
+  };
+  stallionForm.querySelectorAll('input[name=at_stud]').forEach(r => r.addEventListener('change', showDied));
+  stallionForm.addEventListener('reset', () => setTimeout(showDied));
   function drawStallionThumb() {
     $('stallion-thumb').innerHTML = sentPhoto ? `<figure><img src="${sentPhoto.url}" alt=""><figcaption>Your photo</figcaption>
       <button type="button" class="btn-quiet" data-crop aria-label="Crop the photo">${sentPhoto.phone ? 'Cropped ✓' : 'Crop'}</button>

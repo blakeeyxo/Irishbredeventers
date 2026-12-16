@@ -21,3 +21,6 @@ stallions, pedigrees and breeders both sites can fill gaps from (owner area → 
 `0004_stallion_photos.sql` is the same as IBER's `migrations/0023`: an approved stallion photo and its permission on a
 sire record, and the stud's details on the six featured listings. If `0001` is ever regenerated from IBER's
 migrations, drop `0004` at the same time.
+
+`0005_stallion_alive.sql` is the same as IBER's `migrations/0024`: a stallion's death year (shown as an end date) and
+whether he is alive or has frozen semen available (owner area only). Drop it too if `0001` is ever regenerated.

@@ -1257,7 +1257,9 @@
 
   /* ---------- Stallions sent in by owners ("Send us your stallion"): approve, reject, feature, remove a photo ---------- */
   const OTHER = { iber: 'IBER', ibsr: 'IBSR' };
-  const PED_LABEL = { foaled_year: 'Year foaled', sire: 'Sire', dam: 'Dam', dam_sire: "Dam's sire", breeder: 'Breeder' };
+  const PED_LABEL = { foaled_year: 'Year foaled', sire: 'Sire', dam: 'Dam', dam_sire: "Dam's sire", breeder: 'Breeder', death_year: 'Year he died', at_stud: 'Alive?' };
+  // Owner area only: never shown on the site (the year he died shows on his profile as an end date).
+  const AT_STUD = { alive: 'Alive, standing at stud', frozen: 'Died, frozen semen available', dead: 'Died' };
   let sentView = 'pending', sentData = null;
   const subPhoto = key => `/api/admin/stallion-submissions?${new URLSearchParams({ photo: key })}`;
   function otherLine(x) {
@@ -1283,6 +1285,7 @@
         <div>
           <b>${esc(x.name)}</b> <span class="meta">sent ${esc(niceDate(x.created_at))} on ${esc(OTHER[x.site] || x.site)}${x.wants_featured ? ' · <b>interested in a featured space</b>' : ''}</span>
           ${ped ? `<p class="meta">${esc(ped)}</p>` : ''}
+          ${x.at_stud ? `<p class="${x.at_stud === 'alive' ? 'meta' : 'iss'}"><b>${esc(AT_STUD[x.at_stud])}</b>${x.death_year ? ` in ${esc(x.death_year)}` : ''}${x.at_stud === 'frozen' ? '. Check with the owner before listing him as standing.' : ''}</p>` : ''}
           ${x.about ? `<p style="white-space:pre-wrap;margin:6px 0;">${esc(x.about)}</p>` : ''}
           ${stud.length ? `<p class="meta">${stud.map(esc).join(' · ')}</p>` : ''}
           <p class="meta">Photo by ${esc(x.photographer)} · permission ticked ${esc(new Date(x.permission_at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}: “${esc(x.permission_text)}”</p>
@@ -1294,7 +1297,8 @@
       <div class="st-choices"></div>
       <fieldset class="st-edit" hidden><legend>Edit, then approve</legend>
         <div class="form-row">
-          ${[['name', 'Name'], ['studbook', 'Studbook'], ['foaled_year', 'Year foaled'], ['sire', 'Sire'], ['dam', 'Dam'], ['dam_sire', "Dam's sire"], ['breeder', 'Breeder'], ['stud_name', 'Stud name'], ['stud_fee', 'Stud fee'], ['website', 'Website']]
+          <label>Alive?<select name="e_at_stud">${Object.entries(AT_STUD).map(([k, l]) => `<option value="${k}"${x.at_stud === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+          ${[['death_year', 'Year he died'], ['name', 'Name'], ['studbook', 'Studbook'], ['foaled_year', 'Year foaled'], ['sire', 'Sire'], ['dam', 'Dam'], ['dam_sire', "Dam's sire"], ['breeder', 'Breeder'], ['stud_name', 'Stud name'], ['stud_fee', 'Stud fee'], ['website', 'Website']]
             .map(([k, l]) => `<label>${l}<input name="e_${k}" value="${esc(x[k] ?? '')}" maxlength="300"></label>`).join('')}
         </div>
         <label>About him (300 characters)<textarea name="e_about" maxlength="300">${esc(x.about || '')}</textarea></label>
@@ -1363,7 +1367,7 @@
     const body = { action: 'approve', id, sire_id: f.sire_id ? Number(f.sire_id.value) || null : null, sire_name: f.sire_name ? f.sire_name.value.trim() : '' };
     if (act === 'approve-edited') {
       body.edits = {};
-      for (const k of ['name', 'studbook', 'foaled_year', 'sire', 'dam', 'dam_sire', 'breeder', 'stud_name', 'stud_fee', 'website', 'about']) body.edits[k] = f[`e_${k}`].value;
+      for (const k of ['name', 'studbook', 'foaled_year', 'sire', 'dam', 'dam_sire', 'breeder', 'stud_name', 'stud_fee', 'website', 'about', 'at_stud', 'death_year']) body.edits[k] = f[`e_${k}`].value;
     }
     const choices = card.querySelector('.st-choices');
     body.choices = Object.fromEntries([...choices.querySelectorAll('input[type=radio]:checked')].map(r => [r.name.replace(/^ch_/, ''), r.value]));
@@ -1420,6 +1424,8 @@
         ${stallion ? `<label>Name<input name="name" value="${esc(h.name)}" maxlength="120" required></label>` : ''}
         ${field('sire', 'Sire', ' list="breed-sires"')}${field('dam', 'Dam')}${field('dam_sire', 'Dam sire', ' list="breed-sires"')}${field('breeder', 'Breeder (county)')}
         <label>Year of birth<input name="birth_year" type="number" min="1950" max="2100" value="${esc(h.birth_year ?? '')}"></label>
+        ${stallion ? `<label>Alive? <small>(owner area only)</small><select name="at_stud"><option value="">Not known</option>${Object.entries(AT_STUD).map(([k, l]) => `<option value="${k}"${h.at_stud === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label>Year he died <small>(shown as an end date)</small><input name="death_year" type="number" min="1950" max="2100" value="${esc(h.death_year ?? '')}"></label>` : ''}
         ${sexBox}
         <label>Breed<input name="breed" value="${esc(h.breed_code || '')}" placeholder="e.g. ISH" maxlength="8"></label>
         <label class="chk"><input type="checkbox" name="tih" value="1"${h.tih_flag ? ' checked' : ''}> Traditional Irish Horse [TIH]</label>

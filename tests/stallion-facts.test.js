@@ -45,3 +45,8 @@ test('owner area "Needs checking": photo without permission, copied or cut-off d
   assert.deepEqual(needsChecking({ ...ok, sire_names: 'Sligo Candy Boy, Sligo Candyboy' }, exact), ['Not spelled exactly as a sire in the results: sligo candyboy.']);
   assert.deepEqual(needsChecking({ slot: 4 }, exact), [], 'an empty space');
 });
+
+test('a stallion who has died: the year is an end date in his facts, nothing else', () => {
+  assert.equal(stallionFacts({ ...SLIGO, death_year: 2023, at_stud: 'frozen' }, { mentions: 0, horses: 0, wins: 0 }, 'IBER'), 'Sligo Candy Boy (ISH), foaled 2009, died 2023, by Balou du Rouet.');
+  assert.equal(stallionFacts({ name: 'Old Boy', death_year: 2001 }, { mentions: 0 }, 'IBER'), 'Old Boy, died 2001.');
+});

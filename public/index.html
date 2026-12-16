@@ -217,6 +217,13 @@
           <label>Dam's sire (optional)<input type="text" name="dam_sire" maxlength="80"></label>
           <label>Breeder (optional)<input type="text" name="breeder" maxlength="120"></label>
         </div>
+        <fieldset class="stallion-alive">
+          <legend>Is he still alive?</legend>
+          <label class="chk"><input type="radio" name="at_stud" value="alive" required> Yes, he's standing at stud</label>
+          <label class="chk"><input type="radio" name="at_stud" value="frozen"> No, but frozen semen is available</label>
+          <label class="chk"><input type="radio" name="at_stud" value="dead"> No</label>
+          <label id="stallion-died" hidden>Year he died<input type="number" name="death_year" min="1960" max="2100" placeholder="e.g. 2023"></label>
+        </fieldset>
 
         <h3 class="section-title">Photo</h3>
         <label>One photo of him (JPG, PNG or WebP, up to 5 MB)<input type="file" name="photo" id="stallion-photo" accept="image/jpeg,image/png,image/webp" required></label>
