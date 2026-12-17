@@ -248,6 +248,9 @@
       const events = new Set(rows.map(r => r.event_id)).size;
       // The week of the most recent event; a late result from an earlier week doesn't move the label back.
       const range = dates.length ? weekLabel(weekOf(dates[dates.length - 1])) : '';
+      // Older than the last fortnight (nothing new uploaded yet): the most recent winners, called that.
+      const newest = dates.length ? new Date(`${dates[dates.length - 1]}T00:00:00Z`) : null;
+      if (newest && Date.now() - newest.getTime() > 14 * 86400000) $('week-title').textContent = 'Latest winners';
       $('week-meta').innerHTML = `${range ? `<b>${esc(range)}</b> · ` : ''}${rows.length} Irish-bred winner${rows.length === 1 ? '' : 's'} across ${events} event${events === 1 ? '' : 's'}`;
       $('week-table').innerHTML = flatTable(rows, HOME_ROWS);
       const more = $('week-table').querySelector('[data-more]');
